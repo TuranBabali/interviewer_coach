@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InterviewAI — Your Results</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <style>
+    :root {
+      --purple: #7c3aed;
+      --purple-light: #a78bfa;
+      --green: #34d399;
+      --bg: #06060f;
+      --surface: #0d0d1a;
+      --surface-2: #12121f;
+      --border: rgba(255,255,255,0.07);
+      --text: #f0f0f0;
+      --muted: rgba(255,255,255,0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 4px; }
+
+    #canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(124,58,237,0.25), transparent 70%);
+      top: -150px; left: -150px;
+    }
+    .orb-2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(52,211,153,0.15), transparent 70%);
+      bottom: -100px; right: -100px;
+    }
+
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 20px 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(20px);
+      background: rgba(6,6,15,0.7);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 600;
+      background: linear-gradient(90deg, var(--purple-light), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-right { display: flex; align-items: center; gap: 20px; }
+    .nav-right a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+    .nav-right a:hover { color: var(--text); }
+
+    /* ── LOADING ── */
+    #screen-loading {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      text-align: center;
+    }
+    .spinner {
+      width: 56px; height: 56px;
+      border: 3px solid rgba(255,255,255,0.06);
+      border-top-color: var(--purple-light);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ERROR ── */
+    #screen-error {
+      display: none;
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      text-align: center;
+      padding: 40px;
+    }
+    #screen-error h2 { font-size: 28px; font-weight: 700; }
+    #screen-error p  { color: var(--muted); font-size: 15px; }
+
+    /* ── RESULTS MAIN ── */
+    #screen-results {
+      display: none;
+      position: relative;
+      z-index: 1;
+      padding: 100px 20px 80px;
+    }
+
+    .results-inner {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* HERO SCORE */
+    .results-hero {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.3);
+      color: var(--purple-light);
+      font-size: 11px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+    .results-title {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      margin-bottom: 12px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, var(--purple-light), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .results-role {
+      font-size: 16px;
+      color: var(--muted);
+      margin-bottom: 48px;
+    }
+
+    /* BIG SCORE RING */
+    .score-ring-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 48px;
+    }
+    .score-ring-container {
+      position: relative;
+      width: 180px;
+      height: 180px;
+    }
+    .score-ring-svg {
+      width: 180px;
+      height: 180px;
+      transform: rotate(-90deg);
+    }
+    .score-ring-bg {
+      fill: none;
+      stroke: rgba(255,255,255,0.06);
+      stroke-width: 10;
+    }
+    .score-ring-fill {
+      fill: none;
+      stroke: url(#scoreGrad);
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 502;
+      stroke-dashoffset: 502;
+      transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .score-ring-center {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+    .score-ring-num {
+      font-size: 44px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--purple-light), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+      display: block;
+    }
+    .score-ring-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* STAT STRIP */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 60px;
+    }
+    .stat-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .stat-val {
+      font-size: 32px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--purple-light), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .stat-lbl { font-size: 13px; color: var(--muted); }
+
+    /* SUMMARY CARD */
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 40px;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+    }
+    .summary-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--purple), var(--green));
+    }
+    .summary-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--purple-light);
+      margin-bottom: 14px;
+    }
+    .summary-card p {
+      font-size: 15px;
+      color: rgba(255,255,255,0.75);
+      line-height: 1.8;
+    }
+
+    /* SKILLS */
+    .skills-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 40px;
+      opacity: 0;
+    }
+    .skills-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--purple-light);
+      margin-bottom: 24px;
+    }
+    .skill-row { margin-bottom: 16px; }
+    .skill-row:last-child { margin-bottom: 0; }
+    .skill-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+    .skill-meta span:last-child { color: var(--text); font-weight: 500; }
+    .skill-bar { height: 6px; background: rgba(255,255,255,0.06); border-radius: 6px; overflow: hidden; }
+    .skill-fill {
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--purple), var(--green));
+      width: 0%;
+      transition: width 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* SECTION HEADER */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      opacity: 0;
+    }
+    .section-header h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .section-header .count-badge {
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.25);
+      color: var(--purple-light);
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    /* QUESTION CARDS */
+    .question-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      margin-bottom: 20px;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    .q-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 28px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.2s;
+    }
+    .q-card-header:hover { background: rgba(255,255,255,0.02); }
+    .q-card-left { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+    .q-num-badge {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--purple-light);
+      flex-shrink: 0;
+    }
+    .q-preview {
+      font-size: 14px;
+      color: rgba(255,255,255,0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-card-right { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .q-score-pill {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .q-score-pill.high { background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.25); color: var(--green); }
+    .q-score-pill.mid  { background: rgba(251,146,60,0.1);  border: 1px solid rgba(251,146,60,0.25);  color: #fb923c; }
+    .q-score-pill.low  { background: rgba(239,68,68,0.1);   border: 1px solid rgba(239,68,68,0.25);   color: #f87171; }
+    .q-chevron {
+      color: var(--muted);
+      font-size: 18px;
+      transition: transform 0.3s;
+    }
+    .q-chevron.open { transform: rotate(180deg); }
+
+    .q-card-body {
+      display: none;
+      padding: 0 28px 28px;
+      border-top: 1px solid var(--border);
+    }
+    .q-card-body.open { display: block; }
+
+    .q-full-text {
+      font-size: 16px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.9);
+      line-height: 1.6;
+      padding: 20px 0 16px;
+    }
+
+    .answer-block {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .block-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .block-text {
+      font-size: 14px;
+      color: rgba(255,255,255,0.7);
+      line-height: 1.7;
+    }
+
+    .ideal-block {
+      background: rgba(52,211,153,0.05);
+      border: 1px solid rgba(52,211,153,0.15);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .ideal-block .block-label { color: var(--green); }
+    .ideal-block .block-text  { color: rgba(255,255,255,0.75); }
+
+    .feedback-block {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .feedback-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .feedback-icon.high { background: rgba(52,211,153,0.1); }
+    .feedback-icon.mid  { background: rgba(251,146,60,0.1); }
+    .feedback-icon.low  { background: rgba(239,68,68,0.1);  }
+    .feedback-content .feedback-score {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .feedback-content .feedback-score.high { color: var(--green); }
+    .feedback-content .feedback-score.mid  { color: #fb923c; }
+    .feedback-content .feedback-score.low  { color: #f87171; }
+    .feedback-content p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* CTA */
+    .results-cta {
+      margin-top: 60px;
+      text-align: center;
+      opacity: 0;
+    }
+    .cta-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-box::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 10%; right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--purple), var(--green), transparent);
+    }
+    .cta-box h2 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+    }
+    .cta-box p { font-size: 15px; color: var(--muted); margin-bottom: 32px; }
+    .cta-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--purple);
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 0 40px rgba(124,58,237,0.3);
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 60px rgba(124,58,237,0.5);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+    footer {
+      text-align: center;
+      padding: 40px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      position: relative;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<nav>
+  <a href="/" class="logo">InterviewAI</a>
+  <div class="nav-right">
+    <a href="/interview">← New session</a>
+    <a href="/">Home</a>
+  </div>
+</nav>
+
+<!-- LOADING -->
+<div id="screen-loading">
+  <div class="spinner"></div>
+  <div style="font-size:18px;font-weight:500;">Loading your results…</div>
+  <div style="font-size:14px;color:var(--muted);">Compiling your performance report</div>
+</div>
+
+<!-- ERROR -->
+<div id="screen-error">
+  <div style="font-size:48px;">😕</div>
+  <h2>Couldn't load results</h2>
+  <p id="errorMsg">Something went wrong fetching your session.</p>
+  <a href="/interview" class="btn-primary" style="margin-top:16px;text-decoration:none;">Start a new session</a>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-results">
+  <div class="results-inner">
+
+    <!-- HERO -->
+    <div class="results-hero">
+      <div class="hero-eyebrow"><span class="badge-dot"></span> Session complete</div>
+      <h1 class="results-title">Your results are<br><span class="gradient-text" id="heroScoreText">ready</span></h1>
+      <p class="results-role" id="resultsRole"></p>
+
+      <div class="score-ring-wrap">
+        <div class="score-ring-container">
+          <svg class="score-ring-svg" viewBox="0 0 180 180">
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%"   stop-color="#7c3aed"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+            <circle class="score-ring-bg" cx="90" cy="90" r="80"/>
+            <circle class="score-ring-fill" id="scoreRingFill" cx="90" cy="90" r="80"/>
+          </svg>
+          <div class="score-ring-center">
+            <span class="score-ring-num" id="scoreRingNum">—</span>
+            <span class="score-ring-label">out of 10</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-strip" id="statStrip">
+        <div class="stat-item">
+          <span class="stat-val" id="statAnswered">—</span>
+          <span class="stat-lbl">Questions answered</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val" id="statBest">—</span>
+          <span class="stat-lbl">Best score</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val" id="statImprove">—</span>
+          <span class="stat-lbl">To improve</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-card" id="summaryCard">
+      <h3>AI Summary</h3>
+      <p id="summaryText"></p>
+    </div>
+
+    <!-- SKILL BARS -->
+    <div class="skills-card" id="skillsCard">
+      <h3>Skill breakdown</h3>
+      <div id="skillBars"></div>
+    </div>
+
+    <!-- Q&A BREAKDOWN -->
+    <div class="section-header" id="qaHeader">
+      <h2>Question breakdown</h2>
+      <span class="count-badge" id="qaCount"></span>
+    </div>
+    <div id="qaList"></div>
+
+    <!-- CTA -->
+    <div class="results-cta" id="resultsCta">
+      <div class="cta-box">
+        <h2>Keep the momentum going</h2>
+        <p>The best candidates practice at least 3 times before an interview. Each session gets harder.</p>
+        <div class="cta-btns">
+          <a href="/interview" class="btn-primary">Practice again →</a>
+          <a href="/" class="btn-ghost">Back to home</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  Built with Django + Gemini AI · InterviewAI © 2026
+</footer>
+
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ── CANVAS ──
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const particles = [];
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+      r: Math.random() * 1.2 + 0.3,
+      dx: (Math.random() - 0.5) * 0.25, dy: (Math.random() - 0.5) * 0.25,
+      o: Math.random() * 0.3 + 0.1
+    });
+  }
+  (function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(function(p) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(167,139,250,' + p.o + ')';
+      ctx.fill();
+      p.x += p.dx; p.y += p.dy;
+      if (p.x < 0 || p.x > canvas.width)  p.dx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+    });
+    requestAnimationFrame(draw);
+  })();
+  window.addEventListener('resize', function() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  gsap.to('.orb-1', { y: -30, x: 20, duration: 7, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+  gsap.to('.orb-2', { y: 20, x: -20, duration: 9, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+  // ── HELPERS ──
+  function scoreClass(s) {
+    if (s >= 7) return 'high';
+    if (s >= 5) return 'mid';
+    return 'low';
+  }
+  function scoreEmoji(s) {
+    if (s >= 8) return '🔥';
+    if (s >= 6) return '👍';
+    if (s >= 4) return '📈';
+    return '💪';
+  }
+
+  function showScreen(id) {
+    document.getElementById('screen-loading').style.display = 'none';
+    document.getElementById('screen-error').style.display   = 'none';
+    document.getElementById('screen-results').style.display = 'none';
+    var el = document.getElementById(id);
+    if (id === 'screen-error') {
+      el.style.display = 'flex';
+    } else {
+      el.style.display = 'block';
+    }
+    if (id === 'screen-results') {
+      gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.5 });
+    }
+  }
+
+  function animateRing(score) {
+    var safeScore = isNaN(score) ? 0 : score;
+    var circumference = 502;
+    var fill = document.getElementById('scoreRingFill');
+    var numEl = document.getElementById('scoreRingNum');
+    var offset = circumference - (safeScore / 10) * circumference;
+    var current = 0;
+    var target = Math.round(safeScore * 10) / 10;
+    var interval = setInterval(function() {
+      current = Math.min(current + target / 60, target);
+      numEl.textContent = current.toFixed(1);
+      if (current >= target) clearInterval(interval);
+    }, 25);
+    setTimeout(function() {
+      fill.style.strokeDashoffset = offset;
+    }, 100);
+  }
+
+  function buildSkillBars(questions) {
+    var keys = ['Technical depth', 'Communication', 'Problem solving', 'Domain knowledge'];
+    var buckets = { 'Technical depth': [], 'Communication': [], 'Problem solving': [], 'Domain knowledge': [] };
+    questions.forEach(function(q, i) {
+      var score = q.answer ? (q.answer.score || 0) : 0;
+      buckets[keys[i % keys.length]].push(score);
+    });
+    var container = document.getElementById('skillBars');
+    container.innerHTML = '';
+    keys.forEach(function(name) {
+      var scores = buckets[name];
+      if (!scores.length) return;
+      var avg = scores.reduce(function(a, b) { return a + b; }, 0) / scores.length;
+      var pct = Math.round((avg / 10) * 100);
+      container.insertAdjacentHTML('beforeend',
+        '<div class="skill-row">' +
+          '<div class="skill-meta"><span>' + name + '</span><span>' + pct + '%</span></div>' +
+          '<div class="skill-bar"><div class="skill-fill" data-width="' + pct + '"></div></div>' +
+        '</div>'
+      );
+    });
+  }
+
+  function buildQAList(questions) {
+    var list = document.getElementById('qaList');
+    list.innerHTML = '';
+    questions.forEach(function(q, i) {
+      var score = q.answer ? (q.answer.score || 0) : 0;
+      var cls   = scoreClass(score);
+      var num   = q.order || (i + 1);
+      var answerText   = q.answer && q.answer.text     ? q.answer.text        : 'No answer recorded';
+      var feedbackText = q.answer && q.answer.feedback  ? q.answer.feedback    : 'No feedback available.';
+      var idealText    = q.answer && q.answer.ideal_answer ? q.answer.ideal_answer : '';
+
+      var idealHtml = idealText
+        ? '<div class="ideal-block"><div class="block-label">Ideal answer</div><div class="block-text">' + idealText + '</div></div>'
+        : '';
+
+      var card = document.createElement('div');
+      card.className = 'question-card';
+      card.innerHTML =
+        '<div class="q-card-header" onclick="toggleCard(this)">' +
+          '<div class="q-card-left">' +
+            '<div class="q-num-badge">' + num + '</div>' +
+            '<div class="q-preview">' + q.text + '</div>' +
+          '</div>' +
+          '<div class="q-card-right">' +
+            '<span class="q-score-pill ' + cls + '">' + score + '/10</span>' +
+            '<span class="q-chevron">▾</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="q-card-body">' +
+          '<div class="q-full-text">' + q.text + '</div>' +
+          '<div class="answer-block"><div class="block-label">Your answer</div><div class="block-text">' + answerText + '</div></div>' +
+          idealHtml +
+          '<div class="feedback-block">' +
+            '<div class="feedback-icon ' + cls + '">' + scoreEmoji(score) + '</div>' +
+            '<div class="feedback-content">' +
+              '<div class="feedback-score ' + cls + '">Score: ' + score + '/10</div>' +
+              '<p>' + feedbackText + '</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      list.appendChild(card);
+    });
+  }
+
+  function toggleCard(header) {
+    var body    = header.nextElementSibling;
+    var chevron = header.querySelector('.q-chevron');
+    var isOpen  = body.classList.contains('open');
+    document.querySelectorAll('.q-card-body.open').forEach(function(b) { b.classList.remove('open'); });
+    document.querySelectorAll('.q-chevron.open').forEach(function(c) { c.classList.remove('open'); });
+    if (!isOpen) {
+      body.classList.add('open');
+      chevron.classList.add('open');
+      gsap.fromTo(body, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' });
+    }
+  }
+
+  function setupScrollAnimations() {
+    document.querySelectorAll('.stat-item').forEach(function(el, i) {
+      gsap.to(el, { opacity: 1, y: 0, duration: 0.6, delay: i * 0.1, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 90%' } });
+    });
+    gsap.to('#summaryCard', { opacity: 1, duration: 0.7, ease: 'power3.out',
+      scrollTrigger: { trigger: '#summaryCard', start: 'top 85%' } });
+    gsap.to('#skillsCard', { opacity: 1, duration: 0.7, ease: 'power3.out',
+      scrollTrigger: {
+        trigger: '#skillsCard', start: 'top 85%',
+        onEnter: function() {
+          document.querySelectorAll('.skill-fill').forEach(function(bar) {
+            bar.style.width = bar.dataset.width + '%';
+          });
+        }
+      }
+    });
+    gsap.to('#qaHeader', { opacity: 1, duration: 0.6, ease: 'power3.out',
+      scrollTrigger: { trigger: '#qaHeader', start: 'top 88%' } });
+    document.querySelectorAll('.question-card').forEach(function(card, i) {
+      gsap.to(card, { opacity: 1, y: 0, duration: 0.7, delay: i * 0.08, ease: 'power3.out',
+        scrollTrigger: { trigger: card, start: 'top 88%' } });
+    });
+    gsap.to('#resultsCta', { opacity: 1, duration: 0.8, ease: 'power3.out',
+      scrollTrigger: { trigger: '#resultsCta', start: 'top 88%' } });
+  }
+
+  function renderResults(data) {
+    var questions    = data.questions || [];
+    var overallScore = parseFloat(data.overall_score) || 0;
+    var jobRole      = data.job_role || 'Interview Session';
+    var summary      = data.summary  || 'Your session is complete. See the breakdown below.';
+
+    var scoreLabel = overallScore >= 8 ? 'outstanding' : overallScore >= 6 ? 'solid' : 'a good start';
+    document.getElementById('heroScoreText').textContent = scoreLabel;
+    document.getElementById('resultsRole').textContent   = jobRole;
+
+    var scores    = questions.map(function(q) { return q.answer ? parseFloat(q.answer.score) || 0 : 0; });
+    var bestScore = scores.length ? Math.max.apply(null, scores).toFixed(1) : '—';
+    var toImprove = scores.filter(function(s) { return s < 7; }).length;
+
+    document.getElementById('statAnswered').textContent = questions.length;
+    document.getElementById('statBest').textContent     = bestScore;
+    document.getElementById('statImprove').textContent  = toImprove;
+    document.getElementById('summaryText').textContent  = summary;
+    document.getElementById('qaCount').textContent      = questions.length + ' questions';
+
+    buildSkillBars(questions);
+    buildQAList(questions);
+
+    showScreen('screen-results');
+    setupScrollAnimations();
+    setTimeout(function() { animateRing(overallScore); }, 300);
+    gsap.fromTo('.results-hero', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1, ease: 'power3.out', delay: 0.1 });
+  }
+
+  function loadResults() {
+    var params    = new URLSearchParams(window.location.search);
+    var sessionId = params.get('session_id');
+
+    if (!sessionId) {
+      document.getElementById('errorMsg').textContent = 'No session ID in URL.';
+      showScreen('screen-error');
+      return;
+    }
+
+    fetch('/api/session/result/' + sessionId + '/')
+      .then(function(res) {
+        if (!res.ok) throw new Error('Server returned ' + res.status);
+        return res.json();
+      })
+      .then(function(data) {
+        renderResults(data);
+      })
+      .catch(function(err) {
+        document.getElementById('errorMsg').textContent = err.message;
+        showScreen('screen-error');
+        console.error(err);
+      });
+  }
+
+  loadResults();
+</script>
+</body>
+</html>

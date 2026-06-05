@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InterviewAI — Session</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <style>
+    :root {
+      --purple: #7c3aed;
+      --purple-light: #a78bfa;
+      --green: #34d399;
+      --bg: #06060f;
+      --surface: #0d0d1a;
+      --surface-2: #12121f;
+      --border: rgba(255,255,255,0.07);
+      --text: #f0f0f0;
+      --muted: rgba(255,255,255,0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 4px; }
+
+    #canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 20px 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(20px);
+      background: rgba(6,6,15,0.7);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 600;
+      background: linear-gradient(90deg, var(--purple-light), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-right { display: flex; align-items: center; gap: 20px; }
+    .nav-right a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+    .nav-right a:hover { color: var(--text); }
+
+    /* PROGRESS BAR */
+    .progress-bar-track {
+      position: fixed;
+      top: 61px; left: 0; right: 0;
+      height: 2px;
+      background: rgba(255,255,255,0.05);
+      z-index: 99;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--purple), var(--green));
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* MAIN WRAPPER */
+    .main {
+      position: relative;
+      z-index: 1;
+      padding-top: 80px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── SCREEN: START ── */
+    #screen-start {
+      width: 100%;
+      max-width: 560px;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    .start-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.3);
+      color: var(--purple-light);
+      font-size: 12px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 28px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+    .start-title {
+      font-size: clamp(32px, 6vw, 52px);
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, var(--purple-light), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .start-sub {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 40px;
+    }
+    .start-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+    }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: left;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+    .form-input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 15px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      margin-bottom: 24px;
+    }
+    .form-input::placeholder { color: rgba(255,255,255,0.2); }
+    .form-input:focus {
+      border-color: rgba(124,58,237,0.5);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
+    }
+    .role-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .role-chip {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .role-chip:hover {
+      border-color: rgba(124,58,237,0.4);
+      color: var(--purple-light);
+      background: rgba(124,58,237,0.08);
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--purple);
+      color: white;
+      border: none;
+      padding: 16px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 0 40px rgba(124,58,237,0.3);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 0 60px rgba(124,58,237,0.5);
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── SCREEN: LOADING ── */
+    #screen-loading {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      text-align: center;
+      padding: 40px;
+    }
+    .spinner {
+      width: 56px; height: 56px;
+      border: 3px solid rgba(255,255,255,0.06);
+      border-top-color: var(--purple-light);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 18px; font-weight: 500; }
+    .loading-sub { font-size: 14px; color: var(--muted); }
+
+    /* ── SCREEN: QUESTION ── */
+    #screen-question {
+      display: none;
+      width: 100%;
+      max-width: 720px;
+      padding: 40px 20px;
+    }
+    .question-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .q-chip {
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.25);
+      color: var(--purple-light);
+      font-size: 11px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .q-counter {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .question-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .question-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--purple), var(--green));
+    }
+    .question-number-bg {
+      position: absolute;
+      bottom: -10px; right: 20px;
+      font-size: 100px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.025);
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+    }
+    .question-text {
+      font-size: 20px;
+      line-height: 1.6;
+      font-weight: 500;
+      color: rgba(255,255,255,0.9);
+    }
+
+    /* inline feedback after answer */
+    .inline-feedback {
+      background: rgba(52,211,153,0.07);
+      border: 1px solid rgba(52,211,153,0.2);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .feedback-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .score-badge {
+      background: rgba(52,211,153,0.15);
+      border: 1px solid rgba(52,211,153,0.3);
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .score-badge.low {
+      background: rgba(239,68,68,0.1);
+      border-color: rgba(239,68,68,0.3);
+      color: #f87171;
+    }
+    .score-badge.mid {
+      background: rgba(251,146,60,0.1);
+      border-color: rgba(251,146,60,0.3);
+      color: #fb923c;
+    }
+    .feedback-title { font-size: 14px; font-weight: 600; }
+    .feedback-text { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+    .answer-area {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      transition: border-color 0.2s;
+    }
+    .answer-area:focus-within {
+      border-color: rgba(124,58,237,0.4);
+    }
+    .answer-textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      font-size: 15px;
+      color: var(--text);
+      font-family: inherit;
+      line-height: 1.7;
+      min-height: 140px;
+    }
+    .answer-textarea::placeholder { color: rgba(255,255,255,0.18); }
+    .answer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .char-count { font-size: 12px; color: rgba(255,255,255,0.2); }
+    .btn-submit {
+      background: var(--purple);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 0 30px rgba(124,58,237,0.3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-submit:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 50px rgba(124,58,237,0.5);
+    }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-submit .btn-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .btn-next {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 8px;
+      display: none;
+    }
+    .btn-next:hover {
+      border-color: rgba(124,58,237,0.4);
+      background: rgba(124,58,237,0.05);
+    }
+
+    /* error toast */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #f87171;
+      font-size: 14px;
+      padding: 12px 24px;
+      border-radius: 12px;
+      backdrop-filter: blur(20px);
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 200;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(124,58,237,0.3), transparent 70%);
+      top: -150px; left: -150px;
+    }
+    .orb-2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(52,211,153,0.15), transparent 70%);
+      bottom: -100px; right: -100px;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<nav>
+  <a href="/" class="logo">InterviewAI</a>
+  <div class="nav-right">
+    <a href="/">← Back to home</a>
+  </div>
+</nav>
+
+<div class="progress-bar-track">
+  <div class="progress-bar-fill" id="progressFill"></div>
+</div>
+
+<div class="main" id="mainWrap">
+
+  <!-- START SCREEN -->
+  <div id="screen-start">
+    <div class="start-badge"><span class="badge-dot"></span> Powered by Gemini AI</div>
+    <h1 class="start-title">Start your<br><span class="gradient-text">interview session</span></h1>
+    <p class="start-sub">Tell us the role you're preparing for and we'll generate 5 tailored questions.</p>
+
+    <div class="start-form">
+      <label class="form-label" for="roleInput">What role are you interviewing for?</label>
+      <input
+        id="roleInput"
+        class="form-input"
+        type="text"
+        placeholder="e.g. Backend Engineer at Google"
+        autocomplete="off"
+      />
+      <div class="role-chips">
+        <button class="role-chip" onclick="setRole('Backend Engineer')">Backend Engineer</button>
+        <button class="role-chip" onclick="setRole('Frontend Engineer')">Frontend Engineer</button>
+        <button class="role-chip" onclick="setRole('ML Engineer')">ML Engineer</button>
+        <button class="role-chip" onclick="setRole('Product Manager')">Product Manager</button>
+        <button class="role-chip" onclick="setRole('Data Scientist')">Data Scientist</button>
+        <button class="role-chip" onclick="setRole('DevOps Engineer')">DevOps Engineer</button>
+      </div>
+      <button class="btn-primary" id="btnStart" onclick="startSession()">
+        Generate my questions →
+      </button>
+    </div>
+  </div>
+
+  <!-- LOADING SCREEN -->
+  <div id="screen-loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">Generating your questions…</div>
+    <div class="loading-sub" id="loadingSub">Gemini is crafting questions tailored to your role</div>
+  </div>
+
+  <!-- QUESTION SCREEN -->
+  <div id="screen-question">
+    <div class="question-meta">
+      <div class="q-chip" id="qChip">Question 1 of 5</div>
+      <div class="q-counter" id="qRole"></div>
+    </div>
+
+    <div class="question-card">
+      <div class="question-number-bg" id="qNumBg">1</div>
+      <div class="question-text" id="questionText"></div>
+    </div>
+
+    <!-- Per-question inline feedback (shown after submit) -->
+    <div class="inline-feedback" id="inlineFeedback">
+      <div class="feedback-header">
+        <span class="score-badge" id="feedbackScore"></span>
+        <span class="feedback-title" id="feedbackTitle"></span>
+      </div>
+      <div class="feedback-text" id="feedbackText"></div>
+    </div>
+
+    <div class="answer-area">
+      <textarea
+        id="answerTextarea"
+        class="answer-textarea"
+        placeholder="Type your answer here… Be specific and structured. The more detail, the better the feedback."
+      ></textarea>
+      <div class="answer-footer">
+        <span class="char-count" id="charCount">0 characters</span>
+        <button class="btn-submit" id="btnSubmit" onclick="submitAnswer()">
+          <span class="btn-spinner" id="submitSpinner"></span>
+          <span id="btnSubmitLabel">Submit answer</span>
+        </button>
+      </div>
+    </div>
+
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">
+      Next question →
+    </button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // ── STATE ──
+    let sessionId    = null;
+    let allQuestions = [];   // [{id, text, order}, ...]
+    let qIndex       = 0;
+    let jobRole      = '';
+  
+    // ── CANVAS PARTICLES ──
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const particles = [];
+    for (let i = 0; i < 60; i++) {
+      particles.push({
+        x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+        r: Math.random() * 1.2 + 0.3,
+        dx: (Math.random() - 0.5) * 0.25, dy: (Math.random() - 0.5) * 0.25,
+        o: Math.random() * 0.3 + 0.1
+      });
+    }
+    (function drawP() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(167,139,250,${p.o})`;
+        ctx.fill();
+        p.x += p.dx; p.y += p.dy;
+        if (p.x < 0 || p.x > canvas.width)  p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+      });
+      requestAnimationFrame(drawP);
+    })();
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  
+    gsap.to('.orb-1', { y: -30, x: 20, duration: 7, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    gsap.to('.orb-2', { y: 20, x: -20, duration: 9, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    gsap.fromTo('#screen-start', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out', delay: 0.2 });
+  
+    function setRole(role) {
+      document.getElementById('roleInput').value = role;
+      document.getElementById('roleInput').focus();
+    }
+  
+    document.getElementById('answerTextarea').addEventListener('input', function() {
+      document.getElementById('charCount').textContent = this.value.length + ' characters';
+    });
+  
+    document.getElementById('roleInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') startSession();
+    });
+  
+    function showScreen(id) {
+      ['screen-start', 'screen-loading', 'screen-question'].forEach(s => {
+        const el = document.getElementById(s);
+        el.style.display = 'none';
+      });
+      const target = document.getElementById(id);
+      target.style.display = id === 'screen-loading' ? 'flex' : 'block';
+      gsap.fromTo(target, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' });
+    }
+  
+    function setProgress(n, total) {
+      document.getElementById('progressFill').style.width = ((n / total) * 100) + '%';
+    }
+  
+    function getCsrfToken() {
+      const name = 'csrftoken';
+      for (let c of document.cookie.split(';')) {
+        c = c.trim();
+        if (c.startsWith(name + '=')) return decodeURIComponent(c.slice(name.length + 1));
+      }
+      return '';
+    }
+  
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+  
+    // ── START SESSION ──
+    async function startSession() {
+      const role = document.getElementById('roleInput').value.trim();
+      if (!role) { showToast('Please enter a job role to continue.'); return; }
+      jobRole = role;
+      document.getElementById('btnStart').disabled = true;
+      showScreen('screen-loading');
+  
+      try {
+        const res = await fetch('/api/session/start/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+          body: JSON.stringify({ job_role: role }),
+        });
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        const data = await res.json();
+  
+        // API returns: { id, job_role, overall_score, created_at, questions: [{id, text, order}] }
+        sessionId    = data.id;
+        allQuestions = data.questions.sort((a, b) => a.order - b.order);
+        qIndex       = 0;
+  
+        if (!allQuestions.length) throw new Error('No questions returned from API');
+        renderQuestion();
+      } catch (err) {
+        showScreen('screen-start');
+        document.getElementById('btnStart').disabled = false;
+        showToast('Could not start session: ' + err.message);
+        console.error(err);
+      }
+    }
+  
+    // ── RENDER CURRENT QUESTION ──
+    function renderQuestion() {
+      const q     = allQuestions[qIndex];
+      const total = allQuestions.length;
+      const num   = qIndex + 1;
+  
+      document.getElementById('qChip').textContent        = `Question ${num} of ${total}`;
+      document.getElementById('qRole').textContent         = jobRole;
+      document.getElementById('qNumBg').textContent        = num;
+      document.getElementById('questionText').textContent  = q.text;
+      document.getElementById('answerTextarea').value      = '';
+      document.getElementById('charCount').textContent     = '0 characters';
+      document.getElementById('btnSubmit').disabled        = false;
+      document.getElementById('btnSubmitLabel').textContent = 'Submit answer';
+      document.getElementById('submitSpinner').style.display = 'none';
+      document.getElementById('inlineFeedback').style.display = 'none';
+      document.getElementById('btnNext').style.display    = 'none';
+      document.getElementById('answerTextarea').disabled  = false;
+      setProgress(qIndex, total);
+      showScreen('screen-question');
+    }
+  
+    // ── SUBMIT ANSWER ──
+    async function submitAnswer() {
+      const answer = document.getElementById('answerTextarea').value.trim();
+      if (!answer) { showToast('Please write an answer before submitting.'); return; }
+  
+      document.getElementById('btnSubmit').disabled = true;
+      document.getElementById('answerTextarea').disabled = true;
+      document.getElementById('submitSpinner').style.display = 'inline-block';
+      document.getElementById('btnSubmitLabel').textContent = 'Evaluating…';
+  
+      const currentQuestion = allQuestions[qIndex];
+  
+      try {
+        // POST to /api/session/answer/<question_id>/
+        const res = await fetch(`/api/session/answer/${currentQuestion.id}/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+          body: JSON.stringify({ answer }),
+        });
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        const data = await res.json();
+  
+        // API returns: { score, feedback, ideal_answer }
+        showFeedback(data.score, data.feedback);
+        setProgress(qIndex + 1, allQuestions.length);
+  
+        const btn = document.getElementById('btnNext');
+        btn.style.display = 'block';
+  
+        const isLast = qIndex >= allQuestions.length - 1;
+        if (isLast) {
+          btn.textContent = 'View my full results →';
+          btn.onclick = () => { window.location.href = `/results?session_id=${sessionId}`; };
+        } else {
+          btn.textContent = 'Next question →';
+          btn.onclick = nextQuestion;
+        }
+        gsap.fromTo(btn, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' });
+  
+      } catch (err) {
+        document.getElementById('btnSubmit').disabled = false;
+        document.getElementById('answerTextarea').disabled = false;
+        document.getElementById('submitSpinner').style.display = 'none';
+        document.getElementById('btnSubmitLabel').textContent = 'Submit answer';
+        showToast('Failed to submit: ' + err.message);
+        console.error(err);
+      }
+    }
+  
+    function showFeedback(score, feedback) {
+      const fb    = document.getElementById('inlineFeedback');
+      const badge = document.getElementById('feedbackScore');
+      const title = document.getElementById('feedbackTitle');
+      const text  = document.getElementById('feedbackText');
+  
+      badge.textContent = `${score}/10`;
+      badge.className   = 'score-badge' + (score >= 7 ? '' : score >= 5 ? ' mid' : ' low');
+      title.textContent = score >= 8 ? 'Strong answer!' : score >= 6 ? 'Good effort — room to grow' : score >= 4 ? 'Needs more depth' : 'Keep practicing';
+      text.textContent  = feedback;
+  
+      fb.style.display = 'block';
+      gsap.fromTo(fb, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' });
+    }
+  
+    function nextQuestion() {
+      qIndex++;
+      gsap.to('#screen-question', {
+        opacity: 0, y: -20, duration: 0.35, ease: 'power2.in',
+        onComplete: renderQuestion
+      });
+    }
+  </script>
+</body>
+</html>
